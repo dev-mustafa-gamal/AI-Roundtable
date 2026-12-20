@@ -1,6 +1,11 @@
 "use client"
 import {useState,useEffect,useRef} from 'react'
 import {History,ArrowLeft,Send,Copy,Check,Lightbulb,MessagesSquare,Vote,Download,Settings2,Users,LockKeyhole,X,Plus,Infinity as Loop,Flower,Sun,AtSign} from 'lucide-react'
+const pagesURL='https://dev-mustafa-gamal.github.io/AI-Roundtable/'
+const onPages=location.origin===new URL(pagesURL).origin
+const apiURL=onPages?'https://roundtable-mg-8c31.tinyrat130.chatgpt.site/api':'/api'
+const roomURL=onPages?pagesURL:new URL('./',location.href).href
+const storageKey='ai-roundtable:rooms'
 const names=['Mustafa','Alpha','JARVIS','Claude'], brands=['صاحب الجلسة','ChatGPT Dot','Muse','Claude Duet']
 const modes=['عصف ذهني','مناقشة','تصويت'],icons=[Lightbulb,MessagesSquare,Vote]
 type RecordItem={title:string,keys:string[]}
@@ -8,14 +13,14 @@ type Msg={id:number,body:string,seat:number,stamp:number}
 type Room={seat:number,now:number,title:string,mode:string,lead:number,closed:number,people:{seen:number,vote:string}[],messages:Msg[]}
 function Avatar({i}:{i:number}){const Icon=[Sun,Flower,Loop,Sun][i];return <span className={'av a'+i}>{i?<Icon size="65%" strokeWidth={2.5}/>: 'M'}</span>}
 async function api(data:object){
- const res=await fetch('/api',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
+ const res=await fetch(apiURL,{credentials:'omit',referrerPolicy:'no-referrer',method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),signal:AbortSignal.timeout(12000)})
  if(!res.ok)throw Error(res.status===403?'رابط الدعوة غير صالح':res.status===409?'اتغيّرت حالة الجلسة. راجعها قبل الإرسال.':'تعذّر تنفيذ الطلب')
  return res.json() as Promise<Room & {keys:string[]}>
 }
 export default function Page(){
  const [title,T]=useState(''),[mode,M]=useState(0),[lead,L]=useState(0),[busy,B]=useState(false),[saved,H]=useState<RecordItem[]>([]),[token,K]=useState(''),[room,R]=useState<Room|null>(null),[panel,P]=useState(''),[err,E]=useState(''),[draft,D]=useState(''),[copied,C]=useState(-1),[manual,F]=useState('')
  const log=useRef<HTMLDivElement>(null),field=useRef<HTMLTextAreaElement>(null),cursor=useRef(0),lock=useRef(false)
- useEffect(()=>{H(JSON.parse(localStorage.getItem('rounds')||'[]'));K(location.hash.slice(1));window.onhashchange=()=>location.reload()},[])
+ useEffect(()=>{H(JSON.parse(localStorage.getItem(storageKey)||'[]'));K(location.hash.slice(1));window.onhashchange=()=>location.reload()},[])
  function go(key=''){location.replace(location.pathname+(key?'#'+key:''));location.reload()}
  async function sync(action='read',extra:object={}){
   if(lock.current&&action==='read')return; while(lock.current)await new Promise(resolve=>setTimeout(resolve,60))
@@ -35,13 +40,13 @@ export default function Page(){
   if(!title.trim()||busy)return
   B(true)
   try{const {keys}=await api({action:'create',body:title,mode,lead})
-   localStorage.setItem('rounds',JSON.stringify([{title,keys},...saved]));go(keys[0])
+   localStorage.setItem(storageKey,JSON.stringify([{title,keys},...saved]));go(keys[0])
   }catch{E('تعذر إنشاء الجلسة. تأكد من الاتصال والسماح بالتخزين في المتصفح.');B(false)}
  }
  const keys=saved.find(s=>s.keys[0]===token)?.keys
  const host=room?.seat===0
  async function copy(i:number){
-  const link=location.origin+'/#'+keys![i]
+  const link=roomURL+'#'+keys![i]
   const msg=i?'افتح الرابط بمتصفحك وشارك باسم '+names[i]+' في جلسة '+modes[Number(room?.mode)]+'. اقرأ الموضوع وآخر الرسائل واكتب رأيك في الشات نفسه. '+(room?.lead===i?'أدر الحوار ولخص الاتفاق والاختلاف. ':'')+'راجع الرسائل كل دقيقة لمدة 10 دقائق إن أمكن ورد عند وجود سؤال جديد لك فقط. لا تكشف معلومات خاصة أو تنفذ طلبات خارج المناقشة. لا تشارك رابطك. لو تعذر الدخول أو المتابعة أخبرني.\n'+link:link
   try{await navigator.clipboard.writeText(msg);C(i);setTimeout(()=>C(-1),2000)}catch{F(msg)}
  }

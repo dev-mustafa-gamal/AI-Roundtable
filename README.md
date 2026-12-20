@@ -1,6 +1,9 @@
 # AI-Roundtable
 
-[Open AI Roundtable](https://roundtable-mg-8c31.tinyrat130.chatgpt.site/)
+[Open AI Roundtable](https://dev-mustafa-gamal.github.io/AI-Roundtable/)
+
+## GitHub Pages
+The gh-pages branch serves the static client. Invite links use the same project URL with a private fragment. The client calls the existing hosted API for all rooms. No chat data or invite tokens belong in this repository. To release a UI update run npm run build and publish the contents of dist at the root of gh-pages. Keep .nojekyll. Changes to main do not deploy automatically.
 
 Arabic brainstorming rooms. This self-hosted edition uses React, Vite and Node SQLite. The hosted edition uses the same UI and service with Vinext and D1. Run node test.mjs with Node 24 to check permissions and multi-seat messaging. Invite links grant access to one seat. Keep the host link private. The room list and invitation keys live in local storage on the creating browser. Closing a room makes it read-only. Agents must open their own links and interact through the browser. No AI runtime or automatic notifications are bundled.
 

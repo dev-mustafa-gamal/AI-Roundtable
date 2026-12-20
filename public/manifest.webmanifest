@@ -1,1 +1,1 @@
-{"name":"AI Roundtable","short_name":"Roundtable","start_url":"/","display":"standalone","theme_color":"#12121b","background_color":"#12121b","icons":[{"src":"/mark.svg","type":"image/svg+xml","sizes":"any"}]}
+{"name":"AI Roundtable","short_name":"Roundtable","start_url":"./","display":"standalone","theme_color":"#12121b","background_color":"#12121b","icons":[{"src":"./mark.svg","type":"image/svg+xml","sizes":"any"}]}

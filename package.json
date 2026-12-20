@@ -1,1 +1,1 @@
-{"name":"ai-roundtable","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"build":"vite build","test":"node test.mjs","start":"node server.mjs"},"dependencies":{"lucide-react":"1.31.0","react":"19.2.6","react-dom":"19.2.6","vite":"8.0.13"}}
+{"name":"ai-roundtable","version":"1.0.0","private":true,"type":"module","engines":{"node":">=24"},"scripts":{"build":"vite build --base=./","test":"node test.mjs","start":"node server.mjs"},"dependencies":{"lucide-react":"1.31.0","react":"19.2.6","react-dom":"19.2.6","vite":"8.0.13"}}

@@ -13,7 +13,7 @@ export function speechSession(browser, update, send, prefs) {
   function interrupt(){
     clearTimeout(watchdog)
     pending = []
-    if(output){output=null; synth.cancel()}
+    if(output){const active=output; output=null; if(active.player)active.player.cancel();else synth?.cancel()}
     emit({speaker:-1,caption:''})
   }
   function stopInput(){
@@ -31,11 +31,34 @@ export function speechSession(browser, update, send, prefs) {
   function pump(){
     if(!live || input || output || busy)return
     clearTimeout(restart)
-    if(!pending.length || muted || !synth){
+    if(!pending.length || muted || (!synth&&!prefs().player)){
       if(loop)restart=setTimeout(()=>listen(true),450)
       return
     }
-    const {seat,text}=pending.shift()
+    const {seat,text,messageId}=pending.shift()
+    const player=prefs().player
+    if(player){
+      const ticket=output={player}
+      emit({speaker:seat,caption:'جاري تجهيز الصوت…',warning:''})
+      const failed=warning=>{
+        if(output!==ticket)return
+        pause()
+        emit({warning})
+      }
+      watchdog=setTimeout(()=>failed('انتهت مهلة تجهيز الصوت.'),65000)
+      player.play(seat,messageId,()=>{
+        if(output!==ticket)return
+        clearTimeout(watchdog)
+        output=null
+        emit({speaker:-1,caption:''})
+        pump()
+      },failed,()=>{
+        if(output!==ticket)return
+        clearTimeout(watchdog)
+        emit({caption:text.slice(0,170)})
+      })
+      return
+    }
     const u=new browser.SpeechSynthesisUtterance(text)
     const voices=synth.getVoices()
     const ar=voices.filter(v=>/^ar([-_]|$)/i.test(v.lang))
@@ -61,12 +84,12 @@ export function speechSession(browser, update, send, prefs) {
     watchdog=setTimeout(()=>u.onerror(),45000)
     try{synth.speak(u)}catch{u.onerror()}
   }
-  function queue(seat,body){
-    if(!live || muted || !synth || ![1,2].includes(seat))return
+  function queue(seat,body,messageId=0){
+    if(!live || muted || (prefs().player?!prefs().player.available():!synth) || ![1,2].includes(seat))return
     const text=body.replace(/https?:\/\/\S+/gi,' رابط ').replace(/[`*_#]/g,' ').trim()
     if(!text)return
-    const chunks=((seat===1?'ألفا. ':'جارڤيس. ')+text).match(/.{1,150}(?:\s+|$)|.{1,150}/gu)||[]
-    for(const part of chunks)pending.push({seat,text:part})
+    const chunks=prefs().player?[text]:((seat===1?'ألفا. ':'جارڤيس. ')+text).match(/.{1,150}(?:\s+|$)|.{1,150}/gu)||[]
+    for(const part of chunks)pending.push({seat,text:part,messageId})
     // Yield an idle open microphone to the next reply, never cut off a user's turn.
     if(loop && input && !input.hasSpeech)stopInput()
     pump()

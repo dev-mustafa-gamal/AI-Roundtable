@@ -1,3 +1,4 @@
+import {renderSpeech} from './speech.ts'
 const random=()=>crypto.randomUUID().replaceAll('-','')
 async function digest(s:string){
  const bytes=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))
@@ -28,6 +29,7 @@ export async function handle(req:Request,db:D1Database,bucket?:R2Bucket){
  const who=await q('SELECT room,seat,seen FROM seats WHERE key=?',key).first<{room:string,seat:number,seen:number}>()
  if(!who)return fail(403)
  const {room,seat}=who
+ if(action==='speech')return seat===0?renderSpeech(input,room,db):fail(403)
  if(action==='file'){
    if(!Number.isSafeInteger(input.id)||!bucket)return fail()
    const msg=await q('SELECT file FROM messages WHERE id=? AND room=?',input.id,room).first<{file:string}>()

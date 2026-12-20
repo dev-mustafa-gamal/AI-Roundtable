@@ -30,3 +30,4 @@
 @media(max-width:600px){
 .stage{padding-inline:10px;gap:9px}.tile{padding:12px 0;gap:3px}.tile .av{width:40px;height:40px;font-size:16px}.tile small,.vfoot small{font-size:12px}.voiceHead b{font-size:15px}.tiles,.vcontrols,.vauto,.voiceHead{gap:5px}.vauto label{font-size:14px}.vcontrols button{padding:8px;flex:1}.vcontrols .primary,.vcontrols .hot{flex:1.55}.voiceInfo{font-size:14px}.vfoot{padding:9px}.room .bar .voiceLaunch{flex:1 1 auto}.room .bar button{padding:6px 7px}
 }
+.gsetup{max-width:600px;margin:auto}.gsetup a{color:#bdf6dd}.gsetup input[type=password]{display:block;padding:12px;font-size:16px;border:1px solid #747098;background:#12141c;color:white;border-radius:12px;width:100%}.gsetup button{margin:9px 0}.gsetup .samples{display:flex;gap:10px}.gsetup h3{direction:ltr;text-align:center}.gsetup label{font-size:15px;cursor:pointer}.gsetup input[type=checkbox]{width:18px;height:18px;accent-color:#8661e5;vertical-align:middle}

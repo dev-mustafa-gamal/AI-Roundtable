@@ -29,3 +29,9 @@ Open an active room as the host on GitHub Pages. Choose صوت. New text replies
 The microphone starts only on request. Recognition uses ar-EG. Review the transcript before sending by default, or enable automatic sending and press متابعة بالمايك for repeated turns while the browser allows it. Silence, denied permissions or backgrounding can stop listening. إيقاف cancels the current capture and queued speech. رجوع للشات leaves voice mode without closing the room. If recognition is unavailable, use keyboard dictation in chat.
 
 The app sends only text to the existing room API. Speech processing may occur at the browser or OS provider. Everyone with a seat link, including Claude, can read sent messages. No additional paid API is configured. Run npm test for server and simulated speech tests.
+
+## Gemini voices · v3.1
+
+Select صوت as the meeting host. Use your own key from an unbilled Google AI Studio project. Confirm the free-tier checkbox only if the project has no billing. The app cannot verify your billing tier. Activate to hear the Charon sample, then try Orus. The original device voices remain optional.
+
+The host key stays in memory until leaving voice mode or disconnecting. Each HTTPS request sends it to the room backend for forwarding to Google. The app does not store it in the database or browser storage. Do not log request bodies. The API accepts fixed samples or existing Alpha and JARVIS message IDs belonging to that room. The backend sends the selected reply text to Google, which may use free-tier content to improve products. Avoid sensitive conversations. No automatic paid fallback or retries on quota errors. Node 24 required for local hosting.

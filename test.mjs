@@ -55,3 +55,30 @@ assert.equal((await request(keys[0])).people[1].ack,revision)
 await request(keys[0],'summary',{body:'updated'})
 await request(keys[1],'ack',{revision},409)
 console.log('PASS: typing, attachment isolation, closed rooms, private notes and revision checks')
+const originalFetch=globalThis.fetch
+const credential='test-only-placeholder-key'
+const speech=(speaker,messageId=0)=>({speaker,messageId,credential})
+const calls=[]
+globalThis.fetch=async(url,opts)=>{
+ const payload=JSON.parse(opts.body)
+ calls.push(payload)
+ assert.equal(opts.headers['x-goog-api-key'],credential)
+ assert.ok(!opts.body.includes(credential))
+ return Response.json({steps:[{type:'model_output',content:[{type:'audio',data:'UklGRg=='}]}]})
+}
+await request(keys[0],'speech',speech(1),409)
+await request(keys[0],'set',{...change,closed:false})
+await request(keys[1],'speech',speech(1),403)
+await request(keys[0],'speech',speech(3),400)
+await request(keys[0],'speech',speech(2,2),404)
+await request(keys[0],'speech',speech(1,file.id),404)
+await request((await create()).keys[0],'speech',speech(1,2),404)
+assert.equal(calls.length,0)
+await request(keys[0],'speech',speech(1))
+await request(keys[0],'speech',speech(2,3))
+assert.deepEqual(calls.map(x=>x.generation_config.speech_config[0].voice),['Charon','Orus'])
+assert.equal(calls[1].input[0].content[0].text,'Message 2')
+globalThis.fetch=async()=>new Response('quota exhausted',{status:429})
+await request(keys[0],'speech',speech(1),429)
+globalThis.fetch=originalFetch
+console.log('PASS: host-only speech, room isolation, speaker binding, Gemini payloads and quota errors')

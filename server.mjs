@@ -1,12 +1,23 @@
 import {createServer} from 'node:http'
-import {readFileSync,readdirSync} from 'node:fs'
+import {readFileSync,readdirSync,mkdirSync,writeFileSync,rmSync,existsSync} from 'node:fs'
 import {DatabaseSync} from 'node:sqlite'
 import {handle} from './app/api/service.ts'
 const sql=new DatabaseSync('roundtable.sqlite')
-if(!sql.prepare('PRAGMA user_version').get().user_version){
+const migrations=readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort()
+for(let i=sql.prepare('PRAGMA user_version').get().user_version;i<migrations.length;i++){
  sql.exec('BEGIN')
- for(const file of readdirSync('drizzle').filter(f=>f.endsWith('.sql')).sort())sql.exec(readFileSync('drizzle/'+file,'utf8'))
- sql.exec('PRAGMA user_version=1;COMMIT')
+ sql.exec(readFileSync('drizzle/'+migrations[i],'utf8'))
+ sql.exec('PRAGMA user_version='+(i+1)+';COMMIT')
+}
+mkdirSync('.uploads',{recursive:true,mode:0o700})
+function pathFor(key){
+ if(!/^[a-f0-9]{32}[/][a-f0-9]{32}$/.test(key))throw Error('Invalid key')
+ return '.uploads/'+key.replace('/','-')
+}
+const bucket={
+ put:(key,data)=>writeFileSync(pathFor(key),data,{mode:0o600}),
+ get:key=>existsSync(pathFor(key))?{text:()=>readFileSync(pathFor(key),'utf8')}:null,
+ delete:key=>rmSync(pathFor(key),{force:true})
 }
 const db={
  prepare(query){
@@ -27,8 +38,8 @@ createServer(async(req,res)=>{
   if(path==='/api'&&req.method==='POST'){
    let body=''
    req.setEncoding('utf8')
-   for await(const part of req){body+=part;if(body.length>12000)return res.writeHead(413).end()}
-   const result=await handle(new Request('http://localhost/api',{method:'POST',headers:{'content-type':req.headers['content-type']||''},body}),db)
+   for await(const part of req){body+=part;if(body.length>7000000)return res.writeHead(413).end()}
+   const result=await handle(new Request('http://localhost/api',{method:'POST',headers:{'content-type':req.headers['content-type']||''},body}),db,bucket)
    return res.writeHead(result.status,{'Content-Type':'application/json','Cache-Control':'no-store'}).end(await result.text())
   }
   const file=path==='/'?'/index.html':path

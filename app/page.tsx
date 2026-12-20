@@ -1,6 +1,7 @@
 "use client"
 import {useState,useEffect,useRef} from 'react'
-import {History,ArrowLeft,Send,Copy,Check,Lightbulb,MessagesSquare,Vote,Download,Settings2,Users,LockKeyhole,X,Plus,Infinity as Loop,Flower,Sun,AtSign,Paperclip,NotebookPen} from 'lucide-react'
+import Voice from "./Voice"
+import {Headphones,History,ArrowLeft,Send,Copy,Check,Lightbulb,MessagesSquare,Vote,Download,Settings2,Users,LockKeyhole,X,Plus,Infinity as Loop,Flower,Sun,AtSign,Paperclip,NotebookPen} from 'lucide-react'
 const pagesURL='https://dev-mustafa-gamal.github.io/AI-Roundtable/'
 const onPages=location.origin===new URL(pagesURL).origin
 const apiURL=onPages?'https://roundtable-mg-8c31.tinyrat130.chatgpt.site/api':'/api'
@@ -18,6 +19,7 @@ async function api(data:object){
  return res.json() as Promise<Room & {keys:string[],data:string}>
 }
 export default function Page(){
+ const [voice,showVoice]=useState(false)
  const [title,T]=useState(''),[mode,M]=useState(0),[lead,L]=useState(0),[busy,B]=useState(false),[saved,H]=useState<RecordItem[]>([]),[token,K]=useState(''),[room,R]=useState<Room|null>(null),[panel,P]=useState(''),[err,E]=useState(''),[draft,D]=useState(''),[copied,C]=useState(-1),[manual,F]=useState('')
  const pick=useRef<HTMLInputElement>(null),lastType=useRef(0),lastClose=useRef(-1)
  const [sending,uploading]=useState(false),[notice,notify]=useState(''),[note,edit]=useState(''),[summary,revise]=useState('')
@@ -88,7 +90,8 @@ export default function Page(){
    if(data.messages.length)cursor.current=data.messages.at(-1)!.id
    R(prev=>({...data,messages:[...(prev?.messages||[]),...data.messages]}))
    if(scroll&&data.messages.length)requestAnimationFrame(()=>{if(log.current)log.current.scrollTop=log.current.scrollHeight})
-   if(action==='send'){lastType.current=0;D('')}
+   if(data.closed)showVoice(false)
+   if(action==='send'&&!('voice' in extra)){lastType.current=0;D('')}
    E('');return true
   }catch(e){E(e instanceof Error?e.message:'تعذّر الاتصال')}finally{lock.current=false}
  }
@@ -123,6 +126,7 @@ export default function Page(){
  <small><LockKeyhole/> الدخول للغرفة برابط دعوة خاص</small></div></section>
  :!room?<p>{err?<button onClick={()=>go()}>العودة للرئيسية</button>:'جاري فتح الجلسة…'}</p>:<section className="room">
  <div className="bar"><div><h2 dir="auto">{room.title}</h2><small>{room.closed?'مغلقة':modes[+room.mode]} · يدير النقاش {names[room.lead]} · أنت {names[room.seat]}</small></div>
+ {host&&!room.closed&&<button className="voiceLaunch" onClick={()=>showVoice(true)}><Headphones/>صوت</button>}
  <button title="المشاركون والدعوات" onClick={()=>P('المشاركون')}><Users/>{host?'دعوة':'الفريق'}</button>
  {host&&<button title="إعدادات" onClick={()=>P('إعدادات')}><Settings2/></button>}<button title="ذاكرة الاجتماع" onClick={memory}><NotebookPen/>الذاكرة</button><button title="تنزيل المحادثة" onClick={download}><Download/></button></div>
  <div className="team">{names.map((n,i)=><button key={n} onClick={()=>{D(draft+'@'+n+' ');field.current?.focus()}}><Avatar i={i}/><span dir="ltr">{n}</span><i className={room.now-room.people[i].seen<35000?'on':''}/></button>)}</div>
@@ -131,6 +135,7 @@ export default function Page(){
  {room.mode==='2'&&<div className="votes">على موضوع الجلسة {['yes','no'].map((v,i)=><button disabled={!!room.closed} className={room.people[room.seat].vote===v?'sel':''} key={v} onClick={()=>sync('vote',{body:room.people[room.seat].vote===v?'':v})}>{i?'ضد':'مع'} {room.people.filter(p=>p.vote===v).length}</button>)}</div>}
  {!room.closed&&<div className="typing" role="status">{typers.length>0&&<span>{typers.join(' و ')} {typers.length>1?'بيكتبوا':'بيكتب'}…</span>}</div>}
  {!room.closed?<div className="compose"><button title="إرفاق ملف" disabled={sending} onClick={()=>{notify('');P('إرفاق ملف')}}><Paperclip/></button><button title="إشارة" onClick={()=>P('إشارة')}><AtSign/></button><textarea ref={field} dir="auto" placeholder="اكتب رسالة…" value={draft} maxLength={3000} onChange={e=>typing(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.nativeEvent.isComposing&&draft.trim()){e.preventDefault();sync('send',{body:draft})}}}/><button className="primary" disabled={!draft.trim()} aria-label="إرسال" onClick={()=>sync('send',{body:draft})}><Send/></button></div>:<button onClick={memory}>الجلسة انتهت · راجع ذاكرة الاجتماع</button>}</section>}
+ {voice&&host&&room&&!room.closed&&<Voice messages={room.messages} now={room.now} error={err} seen={room.people.map(p=>p.seen)} leave={()=>showVoice(false)} send={body=>sync('send',{body,voice:true})}/>}
  {panel&&<div className="shade" onClick={()=>{P('');F('')}}><div role="dialog" className="box" onClick={e=>e.stopPropagation()}><div className="bar"><h2>{panel}</h2><button aria-label="إغلاق" onClick={()=>{P('');F('')}}><X/></button></div>
  {panel==='إرفاق ملف'?<>
  <p>الملف هيظهر لكل اللي معاهم دعوة للغرفة. اختار نسخة خالية من أي بيانات سرية.</p>

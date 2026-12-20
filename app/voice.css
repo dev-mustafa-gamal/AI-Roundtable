@@ -1,0 +1,32 @@
+.voiceLaunch{color:#c8fff1;background:#183b39;border-color:#35776e}
+.voice{position:fixed;inset:0;z-index:10;background:#0e101a;display:grid;place-items:center;direction:rtl}
+.stage{width:min(100%,910px);height:100dvh;display:flex;flex-direction:column;padding:max(12px,env(safe-area-inset-top)) 16px max(14px,env(safe-area-inset-bottom));gap:14px;overflow:auto}
+.voiceHead,.vcontrols,.vauto,.review,.voptions>div,.turn{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.voiceHead,.vauto{justify-content:space-between}
+.hang{background:#522237;color:#ffc7ce;border-color:#88394a}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{background:linear-gradient(145deg,#25283d,#1b1d2d);border:2px solid #33374c;border-radius:20px;display:flex;align-items:center;flex-direction:column;padding:20px 0;gap:6px}
+.tile .av{width:64px;height:64px;font-size:24px}
+.talking{border-color:#5ce3c0;background:linear-gradient(145deg,#183f42,#192333)}
+.talking .av{box-shadow:0 0 0 6px #5ce3c024}
+.vbody{flex:1;min-height:115px;overflow:auto;overscroll-behavior:contain}
+.turn{padding:12px;border-bottom:1px solid #ffffff17}
+.turn button{padding:5px;border:0}
+.turn p{width:100%;white-space:pre-wrap;color:#efedff}
+.voiceInfo,.voptions p{margin:10px 0;color:#c4c1da}
+.voptions select{font-size:16px;padding:10px;flex:1;min-width:0;background:#222437;color:white;border:1px solid #494863;border-radius:12px}
+.voptions label{margin:0;min-width:65px}
+.voptions>div{margin:12px 0}
+.vfoot{padding:12px;background:#1c1f30;border-radius:22px;display:grid;gap:10px}
+.vfoot [role=status]{text-align:center;max-height:76px;overflow:auto;overflow-wrap:anywhere;color:#c9c3ff}
+.vcontrols{justify-content:center}
+.vcontrols button{min-height:50px}
+.hot{background:#1b5349;color:#93ffe0}
+.vauto{justify-content:center}
+.vauto label{margin:0;font-weight:400;display:flex;align-items:center;gap:6px}
+.vauto input{width:19px;height:19px;accent-color:#8874ff}
+.vfoot small{justify-content:center;text-align:center}
+.review textarea{min-height:60px}
+@media(max-width:600px){
+.stage{padding-inline:10px;gap:9px}.tile{padding:12px 0;gap:3px}.tile .av{width:40px;height:40px;font-size:16px}.tile small,.vfoot small{font-size:12px}.voiceHead b{font-size:15px}.tiles,.vcontrols,.vauto,.voiceHead{gap:5px}.vauto label{font-size:14px}.vcontrols button{padding:8px;flex:1}.vcontrols .primary,.vcontrols .hot{flex:1.55}.voiceInfo{font-size:14px}.vfoot{padding:9px}.room .bar .voiceLaunch{flex:1 1 auto}.room .bar button{padding:6px 7px}
+}

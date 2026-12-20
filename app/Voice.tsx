@@ -1,0 +1,88 @@
+import {useState,useRef,useEffect} from 'react'
+import {Mic,MicOff,PhoneOff,Volume2,VolumeX,Square,RotateCcw,AudioLines,Settings2,Send} from 'lucide-react'
+import {speechSession} from './audio'
+import './voice.css'
+
+type Message={id:number,seat:number,body:string,stamp:number,bytes?:number}
+type Props={messages:Message[],now:number,send:(text:string)=>Promise<boolean|undefined>,leave:()=>void,seen:number[],error:string}
+const labels=['Mustafa','Alpha','JARVIS']
+const recognition='SpeechRecognition' in window || 'webkitSpeechRecognition' in window
+const synth=window.speechSynthesis
+
+export default function Voice({messages,now,send,leave,seen,error}:Props){
+ const [state,set]=useState({speaker:-1,caption:'',partial:'',warning:'',listening:false,muted:false,review:'',loop:false,busy:false})
+ const [options,settings]=useState(false)
+ const [voices,list]=useState<SpeechSynthesisVoice[]>([])
+ const [prefs,choose]=useState<{auto:boolean,voices:Record<number,string>}>({auto:false,voices:{}})
+ const config=useRef(prefs)
+ config.current=prefs
+ const session=useRef<ReturnType<typeof speechSession>|null>(null)
+ const started=useRef(now),last=useRef(messages.at(-1)?.id||0)
+ const scroll=useRef<HTMLDivElement>(null)
+ const patch=(change:Partial<typeof state>)=>set(prev=>({...prev,...change}))
+ useEffect(()=>{
+   const audio=speechSession(window,patch,send,()=>config.current)
+   session.current=audio
+   const refresh=()=>list(synth?.getVoices()||[])
+   const hide=()=>{if(document.hidden)audio.pause()}
+   refresh()
+   synth?.addEventListener?.('voiceschanged',refresh)
+   document.addEventListener('visibilitychange',hide)
+   window.addEventListener('pagehide',audio.pause)
+   return ()=>{
+     audio.dispose()
+     synth?.removeEventListener?.('voiceschanged',refresh)
+     document.removeEventListener('visibilitychange',hide)
+     window.removeEventListener('pagehide',audio.pause)
+   }
+ },[])
+ useEffect(()=>{
+   for(const m of messages){
+     if(m.id<=last.current)continue
+     last.current=m.id
+     if(!options&&!m.bytes&&m.stamp>=started.current&&!document.hidden)session.current?.queue(m.seat,m.body)
+   }
+   if(scroll.current&&!options)scroll.current.scrollTop=scroll.current.scrollHeight
+ },[messages.length,options])
+ const active=state.listening?0:state.speaker
+ const blocked=!!state.review||state.busy
+ const mic=()=>{
+   if(state.listening)session.current?.finish()
+   else if(state.loop)session.current?.pause()
+   else session.current?.listen(false)
+ }
+ const reviewSend=async()=>{
+   if(state.busy||!state.review.trim())return
+   patch({busy:true})
+   const ok=await send(state.review.trim())
+   patch(ok?{busy:false,review:'',warning:''}:{busy:false,warning:'تعذّر الإرسال. راجع الاتصال.'})
+ }
+ return <div className="voice" role="dialog" aria-label="اجتماع صوتي">
+ <div className="stage">
+ <div className="voiceHead"><button aria-label="إعدادات الصوت" onClick={()=>{session.current?.pause();settings(!options)}}><Settings2/></button><b>الاجتماع الصوتي</b><button className="hang" onClick={()=>{session.current?.pause();leave()}}><PhoneOff/>رجوع للشات</button></div>
+ <div className="tiles">{labels.map((name,i)=><div key={name} className={active===i?'tile talking':'tile'}>
+ <span className={'av a'+i}>{active===i?<AudioLines/>:name[0]}</span><b>{name}</b>
+ <small>{active===i?(i?'قراءة الرد':'المايك مفتوح'):i===0?'المايك مقفول':now-seen[i]<35000?'متصل مؤخرًا':'غير متصل'}</small></div>)}</div>
+ <div className="vbody" ref={scroll}>
+ {options?<div className="voptions"><h3>أصوات الجهاز</h3>
+ {[1,2].map(i=><div key={i}><label htmlFor={'speaker'+i}>{labels[i]}</label>
+ <select id={'speaker'+i} value={prefs.voices[i]||''} onChange={e=>choose({...prefs,voices:{...prefs.voices,[i]:e.target.value}})}>
+ <option value="">تلقائي · عربي</option>{voices.map((v,j)=><option key={j} value={v.voiceURI}>{v.name} · {v.lang}</option>)}</select>
+ <button disabled={!synth||state.muted} onClick={()=>{session.current?.interrupt();session.current?.queue(i,'أهلًا يا مصطفى، ده صوتي في الاجتماع.')}}>تجربة</button></div>)}
+ <p>اختلاف الصوت حسب الأصوات المتاحة على جهازك. المتصفح ممكن يعالج الكلام عند مزوّد الخدمة. الموقع بيحفظ النص المرسل فقط.</p><button onClick={()=>settings(false)}>تم</button></div>:
+ <><p className="voiceInfo">الردود الجديدة من Alpha وJARVIS بتتقري بصوت الجهاز. Claude كتابي فقط. كلامك المرسل بيظهر لكل الغرفة.</p>
+ {messages.filter(m=>!m.bytes&&m.seat<3).slice(-12).map(m=><div key={m.id} className="turn"><b>{labels[m.seat]}</b>
+ {m.seat>0&&<button title="إعادة الرد" aria-label={'إعادة رد '+labels[m.seat]} disabled={!synth||state.muted||state.listening} onClick={()=>{session.current?.pause();session.current?.queue(m.seat,m.body)}}><RotateCcw/></button>}<p dir="auto">{m.body}</p></div>)}</>}
+ </div>
+ <div className="vfoot">
+ <div role="status">{error||state.warning||(!recognition?'استخدم مايك الكيبورد للإملاء في الشات.':!synth?'قراءة الردود مش متاحة في المتصفح ده.':state.partial||state.caption||(state.busy?'جاري الإرسال…':state.review?'راجع النص قبل إرساله':state.listening?'اتكلم دلوقتي…':'اضغط المايك عشان تتكلم'))}</div>
+ {state.review&&<div className="review"><textarea dir="auto" value={state.review} disabled={state.busy} onChange={e=>patch({review:e.target.value})}/><button disabled={state.busy||!state.review.trim()||state.review.length>3000} onClick={reviewSend}><Send/>إرسال</button><button disabled={state.busy} onClick={()=>patch({review:''})}>إلغاء</button></div>}
+ {!options&&<><div className="vcontrols">
+ <button aria-label={state.muted?"تشغيل قراءة الردود":"كتم قراءة الردود"} aria-pressed={state.muted} disabled={!synth} onClick={()=>session.current?.mute(!state.muted)}>{state.muted?<VolumeX/>:<Volume2/>}{state.muted?'تشغيل':'كتم'}</button>
+ <button className={state.listening?'hot':'primary'} disabled={!recognition||blocked} onClick={mic}>{state.listening?<Square/>:<Mic/>}{state.listening?'إنهاء الجملة':state.loop?'وقف التلقائي':state.speaker>0?'قاطع واتكلم':'اتكلم'}</button>
+ <button onClick={()=>session.current?.pause()}><MicOff/>إيقاف</button></div>
+ <div className="vauto"><label><input type="checkbox" checked={prefs.auto} disabled={state.listening||state.loop} onChange={e=>choose({...prefs,auto:e.target.checked})}/> إرسال تلقائي بعد الكلام</label>
+ {prefs.auto&&<button disabled={blocked||!recognition||state.listening||state.loop} onClick={()=>session.current?.listen(true)}>متابعة بالمايك</button>}</div>
+ <small>المايك ممكن يعالج الصوت عند مزوّد المتصفح. إيقاف يلغي الكلام الجاري.</small></>}
+ </div></div></div>
+}

@@ -21,3 +21,11 @@ POST JSON to /api with action read and token equal to the private fragment after
 Use the paperclip to share files (5 MiB each, 30 per room). Files are stored outside the public web directory. Protect both the database and .uploads in backups. Anyone with a seat link can access shared files even after close. Treat their contents as untrusted. Text previews show up to 200,000 bytes. Office files require download.
 
 Typing sends only activity status and expires after 6.5 seconds. The memory panel keeps shared decisions and seat-specific notes. Closing prompts each participant to review the record. External memory writes depend on each assistant. Acknowledgements are self-reported and expire when the host revises the record. Links grant access, including private notes for that seat. Avoid sensitive data.
+
+## Voice mode · v3
+
+Open an active room as the host on GitHub Pages. Choose صوت. New text replies from Alpha and JARVIS are queued in order. Claude remains text-only. Each assistant must continue responding in its own browser. The voice panel uses the device's speech synthesis, not an audio call to the providers. Use the gear to try different installed voices. Replay an earlier reply with the circular arrow.
+
+The microphone starts only on request. Recognition uses ar-EG. Review the transcript before sending by default, or enable automatic sending and press متابعة بالمايك for repeated turns while the browser allows it. Silence, denied permissions or backgrounding can stop listening. إيقاف cancels the current capture and queued speech. رجوع للشات leaves voice mode without closing the room. If recognition is unavailable, use keyboard dictation in chat.
+
+The app sends only text to the existing room API. Speech processing may occur at the browser or OS provider. Everyone with a seat link, including Claude, can read sent messages. No additional paid API is configured. Run npm test for server and simulated speech tests.

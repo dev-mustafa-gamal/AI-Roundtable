@@ -30,8 +30,8 @@ The microphone starts only on request. Recognition uses ar-EG. Review the transc
 
 The app sends only text to the existing room API. Speech processing may occur at the browser or OS provider. Everyone with a seat link, including Claude, can read sent messages. No additional paid API is configured. Run npm test for server and simulated speech tests.
 
-## Gemini voices · v3.1
+## Gemini voices · v3.1.1
 
 Select صوت as the meeting host. Use your own key from an unbilled Google AI Studio project. Confirm the free-tier checkbox only if the project has no billing. The app cannot verify your billing tier. Activate to hear the Charon sample, then try Orus. The original device voices remain optional.
 
-The host key stays in memory until leaving voice mode or disconnecting. Each HTTPS request sends it to the room backend for forwarding to Google. The app does not store it in the database or browser storage. Do not log request bodies. The API accepts fixed samples or existing Alpha and JARVIS message IDs belonging to that room. The backend sends the selected reply text to Google, which may use free-tier content to improve products. Avoid sensitive conversations. No automatic paid fallback or retries on quota errors. Node 24 required for local hosting.
+The GitHub Pages client sends the current sample or selected reply directly to Google's Gemini API using a user-supplied key in memory. Never embed shared keys in this build. The old server speech endpoint remains for compatibility. The new client does not send voice credentials to it. Use only a trusted device and a dedicated restricted free-tier key. Do not share sensitive data. Use the speaker test before activation. 3.1 uses raw PCM, 3.8 uses WAV. Quota failures stop playback without switching models.

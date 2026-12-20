@@ -56,7 +56,7 @@ export function speechSession(browser, update, send, prefs) {
         if(output!==ticket)return
         clearTimeout(watchdog)
         emit({caption:text.slice(0,170)})
-      })
+      },text)
       return
     }
     const u=new browser.SpeechSynthesisUtterance(text)

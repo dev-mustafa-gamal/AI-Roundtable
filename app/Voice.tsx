@@ -5,15 +5,18 @@ import {createPlayer} from './gemini'
 import './voice.css'
 
 type Message={id:number,seat:number,body:string,stamp:number,bytes?:number}
-type Props={endpoint:string,token:string,messages:Message[],now:number,send:(text:string)=>Promise<boolean|undefined>,leave:()=>void,seen:number[],error:string}
+type Props={messages:Message[],now:number,send:(text:string)=>Promise<boolean|undefined>,leave:()=>void,seen:number[],error:string}
 const labels=['Mustafa','Alpha','JARVIS']
 const recognition='SpeechRecognition' in window || 'webkitSpeechRecognition' in window
 const synth=window.speechSynthesis
 
-export default function Voice({endpoint,token,messages,now,send,leave,seen,error}:Props){
+export default function Voice({messages,now,send,leave,seen,error}:Props){
  const [state,set]=useState({speaker:-1,caption:'',partial:'',warning:'',listening:false,muted:false,review:'',loop:false,busy:false})
  const [options,settings]=useState(true)
- const [player]=useState(()=>createPlayer(window,endpoint,token))
+ const [player]=useState(()=>createPlayer(window))
+ const [model,setModel]=useState('3.1')
+ const [progress,report]=useState('')
+ const [connecting,wait]=useState(false)
  const keyInput=useRef<HTMLInputElement>(null)
  const consent=useRef<HTMLInputElement>(null)
  const [online,enable]=useState(false)
@@ -25,7 +28,7 @@ export default function Voice({endpoint,token,messages,now,send,leave,seen,error
    player.disconnect()
    enable(false)
    if(keyInput.current)keyInput.current.value=''
-   patch({warning:''})
+   report('');patch({warning:''})
  }
  async function activate(){
    const value=keyInput.current?.value.trim()||''
@@ -34,11 +37,13 @@ export default function Voice({endpoint,token,messages,now,send,leave,seen,error
    }
    off()
    try{
-     await player.connect(value)
+     wait(true);report('جاري فتح الصوت…')
+     await player.connect(value,model)
+     report('تم تجهيز المشغّل. لو مفيش صوت، جرّب اختبار السماعة.')
      enable(true)
      session.current?.mute(false)
      session.current?.queue(1,'عيّنة Charon')
-   }catch{off();patch({warning:'تعذّر تشغيل الصوت. افتح الموقع في Safari.'})}
+   }catch{off();patch({warning:'تعذّر تشغيل الصوت. افتح الموقع في Safari.'})}finally{wait(false)}
  }
  const [voices,list]=useState<SpeechSynthesisVoice[]>([])
  const [prefs,choose]=useState<{auto:boolean,voices:Record<number,string>}>({auto:false,voices:{}})
@@ -97,14 +102,17 @@ export default function Voice({endpoint,token,messages,now,send,leave,seen,error
  {options?<div className="voptions">
  <div><button className={cloud?'sel':''} onClick={()=>{off();useDevice(false)}}>Gemini</button><button className={device?'sel':''} onClick={()=>{off();useDevice(true)}}>صوت الجهاز</button></div>
  {cloud?<section className="gsetup"><h3>Alpha · Charon &nbsp; / &nbsp; JARVIS · Orus</h3>
+ <button disabled={connecting} onClick={async()=>{session.current?.pause();patch({warning:''});report('جاري الاختبار…');try{await player.tone();report('شغّلت نغمة قصيرة. لو مسمعتهاش راجع مستوى الصوت ومخرج السماعة.')}catch{report('الجهاز منع تشغيل الصوت. جرب Safari وتأكد إن وضع الصامت مقفول.')}}}>اختبار السماعة بدون مفتاح</button>
+ <div className="voiceResult" role="alert">{state.warning||state.caption||progress||'الاختبار بيشغّل نغمة قصيرة على جهازك.'}</div>
+ {!usable&&<select aria-label="نموذج الصوت" value={model} disabled={connecting} onChange={e=>setModel(e.target.value)}><option value="3.1">Gemini 3.1 Flash TTS</option><option value="3.8">Gemini 3.8 Flash TTS</option></select>}
  {usable?<><p>المفتاح متاح للجلسة دي بس. جرّب الصوتين قبل الرجوع للاجتماع.</p>
- <div className="samples">{[1,2].map(i=><button key={i} onClick={()=>{session.current?.pause();session.current?.mute(false);session.current?.queue(i,'تجربة '+labels[i])}}>جرّب {labels[i]}</button>)}</div>
+ <div className="samples">{[1,2].map(i=><button key={i} onClick={()=>{session.current?.pause();session.current?.mute(false);report("لو مسمعتش العيّنة جرّب اختبار السماعة.");session.current?.queue(i,'تجربة '+labels[i])}}>جرّب {labels[i]}</button>)}</div>
  <button onClick={off}>إزالة المفتاح</button></>:<>
  <a href="https://aistudio.google.com/apikey" rel="noopener noreferrer" target="_blank">إنشاء مفتاح من Google AI Studio ↗</a>
- <p>استخدم مشروع Free Tier من غير فوترة. المفتاح بيمر بسيرفر الموقع لتوليد الصوت ومش بيتحفظ. Google ممكن تستخدم نص الردود لتحسين خدماتها. تجنّب الكلام السري.</p>
+ <p>استخدم مشروع Free Tier من غير فوترة. المفتاح والرد المطلوب بيتبعتوا مباشرة من جهازك لـ Google. الموقع مش بيحفظ المفتاح. Google ممكن تستخدم نص الردود لتحسين خدماتها. تجنّب الكلام السري.</p>
  <input aria-label="Gemini API key" type="password" dir="ltr" autoComplete="off" placeholder="Gemini API key" ref={keyInput}/>
  <label><input type="checkbox" ref={consent}/> مشروعي من غير فوترة وبوافق على إرسال الردود لـ Google</label>
- <button className="primary" onClick={activate}>تفعيل وتجربة Alpha</button>
+ <button className="primary" disabled={connecting} onClick={activate}>تفعيل وتجربة Alpha</button>
  {online&&<button onClick={off}>إزالة المفتاح</button>}</>}
  </section>:<><h3>أصوات الجهاز</h3>
  {[1,2].map(i=><div key={i}><label htmlFor={'speaker'+i}>{labels[i]}</label>
